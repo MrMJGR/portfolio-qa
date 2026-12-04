@@ -1,6 +1,12 @@
 def check_portfolio(browser, base_url, lang):
+    runs = [_check_at_width(browser, base_url, lang, width) for width in (320, 360)]
+    return [next((item for item in checks if not item["ok"]), checks[0])
+            for checks in zip(*runs)]
+
+
+def _check_at_width(browser, base_url, lang, requested_width):
     path = "/en.html" if lang == "en" else "/"
-    context = browser.new_context(viewport={"width": 360, "height": 780})
+    context = browser.new_context(viewport={"width": requested_width, "height": 780})
     try:
         page = context.new_page()
         page.set_default_timeout(5000)
@@ -17,12 +23,19 @@ def check_portfolio(browser, base_url, lang):
                     "#automatyzacja-tytul", "#diagnoza"}
         linked = {anchor for anchor, _ in anchors}
         valid = {anchor for anchor, count in anchors if count == 1}
+        demo = page.locator("#shipping-rule-demo")
+        if demo.evaluate("panel => panel.open"):
+            demo.locator("summary").click()
+        if demo.evaluate("panel => panel.open"):
+            raise AssertionError("Expected the shipping demo to be closed before the first measurement")
         width, closed_width = page.locator("html").evaluate(
             "root => [root.clientWidth, root.scrollWidth]"
         )
-        demo = page.locator(".manual-first details").first
         demo.locator("summary").click()
+        if not demo.evaluate("panel => panel.open"):
+            raise AssertionError("Expected the shipping demo to be open before the second measurement")
         open_width = page.locator("html").evaluate("root => root.scrollWidth")
+        print(f"{lang.upper()} {requested_width}px: available={width}, closed={closed_width}, opened={open_width}")
         content = max(closed_width, open_width)
         contact = page.locator("#contact-form").evaluate(
             """form => {
