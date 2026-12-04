@@ -13,11 +13,17 @@ def check_portfolio(browser, base_url, lang):
                 ).length
             ])"""
         )
-        valid = sum(count == 1 for _, count in anchors)
-        distinct = len({anchor for anchor, _ in anchors})
-        width, content = page.locator("html").evaluate(
+        required = {"#proba", "#uc-dostawa", "#przypadki",
+                    "#automatyzacja-tytul", "#diagnoza"}
+        linked = {anchor for anchor, _ in anchors}
+        valid = {anchor for anchor, count in anchors if count == 1}
+        width, closed_width = page.locator("html").evaluate(
             "root => [root.clientWidth, root.scrollWidth]"
         )
+        demo = page.locator(".manual-first details").first
+        demo.locator("summary").click()
+        open_width = page.locator("html").evaluate("root => root.scrollWidth")
+        content = max(closed_width, open_width)
         contact = page.locator("#contact-form").evaluate(
             """form => {
                 const email = form.querySelector('#sender-email').cloneNode();
@@ -33,8 +39,8 @@ def check_portfolio(browser, base_url, lang):
             }"""
         )
         return [
-            {"id": "links", "ok": valid == distinct == len(anchors) == 5,
-             "expected": 5, "actual": valid},
+            {"id": "links", "ok": required <= valid and len(valid) == len(linked) == len(anchors),
+             "expected": len(required), "actual": len(required & valid)},
             {"id": "width", "ok": content <= width,
              "expected": width, "actual": content},
             {"id": "form", "ok": bool(contact),
