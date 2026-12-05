@@ -36,9 +36,7 @@ jobs:
           python -m playwright install --with-deps chromium --only-shell
       - name: Run the test
         env:
-          PORTFOLIO_REQUEST_ID: ${{ inputs.request_id }}
           TEST_LANGUAGE: ${{ inputs.language }}
-          PORTFOLIO_REPORT_TOKEN: ${{ secrets.PORTFOLIO_REPORT_TOKEN }}
         run: python run_checks.py
       - name: Save the report
         if: always() && hashFiles('report.json') != ''
